@@ -325,6 +325,10 @@ final class Config
             'MYINVOICE_CRPDPH_ENDPOINT' => ['crpdph.endpoint', 'string'],
             'MYINVOICE_CRPDPH_TIMEOUT'  => ['crpdph.timeout', 'int'],
 
+            // Denní zálohy
+            'MYINVOICE_BACKUP_PASSWORD' => ['cron.backup.password', 'string'],
+            'MYINVOICE_ONEDRIVE_CLIENT_ID' => ['cron.backup.onedrive_client_id', 'string'],
+
             // Logging
             'MYINVOICE_LOG_LEVEL' => ['logging.level', 'string'],
         ];

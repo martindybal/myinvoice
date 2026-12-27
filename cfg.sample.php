@@ -379,6 +379,7 @@ return [
             'pdf_cache_days'       => 90,            // po N dnech smaž generované PDF (regenerují se on-demand)
         ],
         'backup' => [
+            'onedrive_client_id'     => '',          // volitelné ID veřejného klienta Entra, viz manual/05_Po_instalaci.md
             'daily_retention_days'   => 30,          // drž denní mysqldump zálohy N dnů
             'monthly_retention_days' => 365,         // drž 1. v měsíci jako "monthly" zálohu N dnů
             'output_dir'             => __DIR__ . '/storage/backup', // absolutní cesta! (relativní by se ukotvila k rootu aplikace, ne k CWD cronu)
