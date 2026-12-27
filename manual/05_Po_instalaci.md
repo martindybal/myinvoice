@@ -99,6 +99,12 @@ OneDrivu přes Microsoft Graph. Běží ve třech stávajících úlohách, tak�
 nepotřebuje spuštěný počítač s klientem OneDrive. Bez nastaveného ID
 aplikace zůstávají zálohy lokální.
 
+**Pracovní složku záloh ponechte na soukromém místním disku.** Skript
+`cron-backup.php` do ní před zašifrováním ZIPu dočasně zapisuje čitelný
+SQL export. Pokud byste přímo synchronizovali tuto složku, klient by mohl
+odeslat i samotný SQL soubor. Propojení přes Microsoft Graph odesílá
+pouze dokončené archivy po kontrole šifrování všech položek.
+
 1. Na důvěryhodném hostu připravte `app.secret_encryption_key`
    (32 náhodných bajtů v Base64) a samostatné silné heslo pro
    `cron.backup.password`. Heslo uschovejte také mimo server.
