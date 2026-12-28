@@ -91,3 +91,57 @@ chybí nebo je starší než `max_age_hours` (typicky 36 h), je tu varování
 **Stáří** / **Selhává** / **Neběželo**. Tím se odhalí "cron vůbec není
 nastavený" i "cron běží, ale failuje" — bez ohledu na OS (crontab vs.
 Task Scheduler vs. Docker host).
+
+### Kopie pravidelných záloh na OneDrive
+
+Volitelné propojení posílá dokončené ZIPy přímo do složky aplikace na
+OneDrivu přes Microsoft Graph. Běží ve třech stávajících úlohách, takže
+nepotřebuje spuštěný počítač s klientem OneDrive. Bez nastaveného ID
+aplikace zůstávají zálohy lokální.
+
+**Pracovní složku záloh ponechte na soukromém místním disku.** Skript
+`cron-backup.php` do ní před zašifrováním ZIPu dočasně zapisuje čitelný
+SQL export. Pokud byste přímo synchronizovali tuto složku, klient by mohl
+odeslat i samotný SQL soubor. Propojení přes Microsoft Graph odesílá
+pouze dokončené archivy po kontrole šifrování všech položek.
+
+1. Na důvěryhodném hostu připravte `app.secret_encryption_key`
+   (32 náhodných bajtů v Base64) a samostatné silné heslo pro
+   `cron.backup.password`. Heslo uschovejte také mimo server.
+2. V Microsoft Entra zaregistrujte vlastní aplikaci pro účty ve všech
+   organizacích a osobní účty Microsoft. V **Authentication** povolte
+   **Allow public client flows**. Delegovaná oprávnění pro Microsoft Graph
+   omezte na `Files.ReadWrite.AppFolder` a `offline_access`. Tajný klíč
+   klienta není potřeba. Organizace musí povolit přihlášení kódem zařízení.
+3. Nastavte `cron.backup.onedrive_client_id` na ID aplikace. V Dockeru použijte
+   proměnné `MYINVOICE_SECRET_KEY`, `MYINVOICE_BACKUP_PASSWORD` a
+   `MYINVOICE_ONEDRIVE_CLIENT_ID`. Po změně obnovte kontejner aplikace.
+   Heslo, klíče a místní konfiguraci nikdy neukládejte do Gitu ani do logů.
+4. V interaktivním terminálu pod účtem plánovaných úloh spusťte
+   `php api/bin/onedrive.php connect`. V Dockeru použijte následující příkazy.
+   Ověřte v prohlížeči název aplikace, účet a vyžádaná oprávnění. Přihlašovací
+   kód nikomu neposílejte.
+
+```bash
+docker compose exec -u www-data app php api/bin/onedrive.php connect
+docker compose exec -u www-data app php api/bin/cron-backup.php
+```
+
+Ověřte na OneDrivu ve složce **Apps → název aplikace** vznik ZIPu a zkuste
+ho rozbalit. Pro kontrolu faktur a Dokumentů použijte též
+`cron-backup-pdf.php` a `cron-backup-documents.php`. Prázdné zdroje
+nevytvářejí archiv. ZIPy šifrují obsah pomocí AES-256, názvy položek jsou
+viditelné. Vzdálená jména obsahují druh archivu, čas UTC a náhodnou příponu.
+Místní úklid **nemaže kopie na OneDrivu**. Hlídejte volnou kapacitu.
+
+Pokud se přenos nepodaří, lokální ZIP zůstane a v **Systém → Plánované úlohy**
+se zobrazí chyba. Po nápravě spusťte příslušnou úlohu znovu. Při zrušení
+souhlasu zopakujte propojení. Pro odpojení použijte `onedrive.php disconnect`
+ještě před odstraněním ID z konfigurace a odeberte souhlas v účtu Microsoft.
+Obnovovací token je zašifrovaný v `private/onedrive/session.enc` v datovém
+adresáři. Kdo ovládne host, může získat přístup ke složce aplikace.
+
+**Obnova celé instance** vyžaduje kromě ZIPů také konfiguraci, aplikační
+klíče a zbývající data včetně vlastního nastavení instance. Uchovávejte
+je odděleně podle kapitoly o zálohování Dockeru. Samotné propojení s
+OneDrivem není nutné obnovovat, lze udělit nový souhlas.

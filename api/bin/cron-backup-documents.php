@@ -20,6 +20,8 @@ use MyInvoice\Bootstrap;
 use MyInvoice\Infrastructure\Config\Config;
 use MyInvoice\Infrastructure\Config\RuntimePaths;
 use MyInvoice\Infrastructure\Database\Connection;
+use MyInvoice\Service\Backup\BackupFileCollector;
+use MyInvoice\Service\Backup\OneDriveBackup;
 use MyInvoice\Service\Cron\BackupEncryption;
 use MyInvoice\Service\Cron\CronRun;
 
@@ -65,22 +67,12 @@ if (!is_dir($documentsRoot)) {
 $date = date('Y-m-d_H-i');
 $file = "$backupDir/$dbName-documents-$date.zip";
 
-// Sesbírej všechny soubory (kromě _thumbs/ a .tmp-*).
-$files = [];
-$it = new RecursiveIteratorIterator(
-    new RecursiveDirectoryIterator($documentsRoot, FilesystemIterator::SKIP_DOTS),
-    RecursiveIteratorIterator::LEAVES_ONLY
+// Stabilní cesty i při uložení dat mimo kořen aplikace (např. Docker /data).
+$files = BackupFileCollector::collect(
+    [[$documentsRoot, null, 'storage/documents']],
+    ['/_thumbs/', '/_jobs/'],
+    ['.tmp-'],
 );
-foreach ($it as $entry) {
-    if (!$entry->isFile()) continue;
-    $abs = $entry->getPathname();
-    $norm = str_replace('\\', '/', $abs);
-    if (str_contains($norm, '/_thumbs/')) continue;        // regenerovatelné náhledy
-    if (str_contains($norm, '/_jobs/')) continue;          // dočasné artefakty jobů
-    if (str_starts_with($entry->getFilename(), '.tmp-')) continue; // dočasné soubory
-    $rel = ltrim(str_replace('\\', '/', substr($abs, strlen($rootDir))), '/');
-    $files[$abs] = $rel;
-}
 
 if (count($files) === 0) {
     echo "[" . date('Y-m-d H:i:s') . "] backup-documents: žádné dokumenty k záloze.\n";
@@ -158,4 +150,4 @@ foreach ($existing as $f) {
     }
 }
 
-$run->finish('ok', $report);
+exit(OneDriveBackup::finish($config, $run, $report, $file, 'documents'));

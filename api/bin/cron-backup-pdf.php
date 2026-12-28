@@ -17,6 +17,7 @@ require __DIR__ . '/../vendor/autoload.php';
 use MyInvoice\Bootstrap;
 use MyInvoice\Infrastructure\Config\Config;
 use MyInvoice\Infrastructure\Database\Connection;
+use MyInvoice\Service\Backup\OneDriveBackup;
 use MyInvoice\Service\Cron\BackupEncryption;
 use MyInvoice\Service\Cron\CronRun;
 
@@ -140,4 +141,4 @@ foreach ($files as $f) {
     }
 }
 
-$run->finish('ok', $report);
+exit(OneDriveBackup::finish($config, $run, $report, $file, 'pdf'));
